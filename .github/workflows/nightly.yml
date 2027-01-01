@@ -6,7 +6,7 @@ name: Nightly check timer
 on:
   schedule:
     - cron: "7,37 0-3,12-23 * * *"
-  workflow_run:                     # any tracker run also starts the timer, or retries a failed check
+  workflow_run:                     # any scheduled tracker run also starts the timer
     workflows: ["Competitor booking checks"]
     types: [completed]
   workflow_dispatch:
@@ -22,7 +22,7 @@ concurrency:
 jobs:
   wait:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,17 +30,15 @@ jobs:
 
       - name: Wait until 10:45pm Ottawa time
         id: timer
-        env:
-          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
         run: |
-          action=$(python3 nightly.py "$CONCLUSION")
+          action=$(python3 nightly.py)
           echo "action=$action" >> "$GITHUB_OUTPUT"
 
       - name: Start the booking check
         if: steps.timer.outputs.action == 'check'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run check.yml --ref main -f tasks=target
+        run: bash nightly_check.sh
 
       - name: Hand over to a new timer
         if: steps.timer.outputs.action == 'handoff'

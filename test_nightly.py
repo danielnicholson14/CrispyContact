@@ -2,7 +2,7 @@ import unittest
 from datetime import datetime, timedelta
 
 from check_bookings import TZ
-from nightly import MAX_WAIT, RETRY_WAIT, plan
+from nightly import MAX_WAIT, done, plan
 
 
 def t(h, m=0, day=10):
@@ -29,9 +29,13 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(plan(t(22, 50), t(22, 46))[1], "stop")
         self.assertEqual(plan(t(3), t(20, day=9))[1], "stop")
 
-    def test_late_start_checks_now_and_failure_waits_first(self):
+    def test_late_start_checks_now(self):
         self.assertEqual(plan(t(23, 10), t(20)), (timedelta(0), "check"))
-        self.assertEqual(plan(t(23, 10), t(20), after_failure=True), (RETRY_WAIT, "check"))
+
+    def test_done(self):
+        self.assertTrue(done(t(22, 50), t(22, 46)))
+        self.assertFalse(done(t(22, 50), t(20)))
+        self.assertFalse(done(t(0, 5, day=11), t(22, 46)))
 
     def test_first_ever_run(self):
         self.assertEqual(plan(t(22, 45), None), (timedelta(0), "check"))
